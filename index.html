@@ -144,13 +144,13 @@ td.pf{font-weight:700}
   function tabsFor(){return role==='viewer'?TABS.slice(0,3):TABS}
   var S=load()||fresh();
   var tab=S.started?'ronde':'sesi', view=S.started?S.cur:0;
-  var resetArm=false, copiedMsg='', ac=null, tick=null, sel=null;
+  var resetArm=false, copiedMsg='', ac=null, tick=null, sel=null, subIdx=null, subName='', subMsg='';
 
   function fresh(){
     var p=[];for(var i=1;i<=8;i++)p.push('Pemain '+i);
-    return {fmt:'americano',mode:'total',courts:2,target:24,minutes:12,nRounds:6,cur:0,plan:null,players:p,rounds:[],started:false,timer:{left:12*60,endAt:null,run:false}};
+    return {fmt:'americano',mode:'total',courts:2,target:24,minutes:12,nRounds:6,cur:0,plan:null,players:p,rounds:[],out:[],started:false,timer:{left:12*60,endAt:null,run:false}};
   }
-  function load(){try{var v=JSON.parse(localStorage.getItem(KEY));if(v&&v.players){if(!v.mode)v.mode='total';if(!v.nRounds)v.nRounds=6;if(typeof v.cur!=='number')v.cur=Math.max(0,(v.rounds||[]).length-1)}return v&&v.players?v:null}catch(e){return null}}
+  function load(){try{var v=JSON.parse(localStorage.getItem(KEY));if(v&&v.players){if(!v.mode)v.mode='total';if(!v.out)v.out=[];if(!v.nRounds)v.nRounds=6;if(typeof v.cur!=='number')v.cur=Math.max(0,(v.rounds||[]).length-1)}return v&&v.players?v:null}catch(e){return null}}
   function save(){
     if(role==='viewer')return;
     try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
@@ -158,6 +158,8 @@ td.pf{font-weight:700}
   }
   function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   var $=function(id){return document.getElementById(id)};
+  function isOut(i){return !!S.out&&S.out.indexOf(i)>=0}
+  function nAct(){var c=0;for(var i=0;i<S.players.length;i++)if(!isOut(i))c++;return c}
   function fmtName(){return S.fmt==='mexicano'?'Mexicano':'Americano'}
   function modeLabel(){return S.mode==='race'?'sampai '+S.target+' poin':S.mode==='tenis'?'sampai '+S.target+' game':'total '+S.target+' poin'}
   function maxScore(){return S.mode==='total'?S.target:S.mode==='race'?99:(S.target===6?7:4)}
@@ -173,7 +175,7 @@ td.pf{font-weight:700}
 
   /* ---------- statistik & klasemen ---------- */
   function standings(){
-    var st=S.players.map(function(n,i){return {i:i,n:n,mp:0,w:0,d:0,l:0,pf:0,pa:0}});
+    var st=S.players.map(function(n,i){return {i:i,n:n,mp:0,w:0,d:0,l:0,pf:0,pa:0,out:isOut(i)}});
     S.rounds.forEach(function(r){r.matches.forEach(function(m){
       if(!m.done)return;
       [[m.a,m.sa,m.sb],[m.b,m.sb,m.sa]].forEach(function(x){
@@ -188,7 +190,7 @@ td.pf{font-weight:700}
   function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
   function genRound(hist){
     var HR=hist||S.rounds;
-    var n=S.players.length, courts=Math.min(S.courts,Math.floor(n/4)), need=courts*4;
+    var n=S.players.length, courts=Math.min(S.courts,Math.floor(nAct()/4)), need=courts*4;
     var played=S.players.map(function(){return 0});
     var partner=[],opp=[];
     for(var i=0;i<n;i++){partner.push(new Array(n).fill(0));opp.push(new Array(n).fill(0))}
@@ -201,7 +203,7 @@ td.pf{font-weight:700}
     var mex=S.fmt==='mexicano'&&HR.length>0;
     var rank={};
     if(mex)standings().forEach(function(s,k){rank[s.i]=k});
-    var idx=[];for(var i=0;i<n;i++)idx.push(i);
+    var idx=[];for(var i=0;i<n;i++)if(!isOut(i))idx.push(i);
     var rnd={};idx.forEach(function(i){rnd[i]=Math.random()});
     idx.sort(function(x,y){return played[x]-played[y]||(mex?rank[x]-rank[y]:rnd[x]-rnd[y])});
     var P=idx.slice(0,need), rest=idx.slice(need).sort(function(x,y){return x-y});
@@ -239,6 +241,27 @@ td.pf{font-weight:700}
     if(keep<=0)return;
     S.rounds.splice(S.cur+1);
     for(var i=0;i<keep;i++)S.rounds.push(genRound());
+  }
+  /* Ganti pemain di tengah sesi: pengganti mulai dari 0, pemain lama tetap di klasemen (ditandai keluar). */
+  function doSub(i,name){
+    name=(name||'').trim().slice(0,16);
+    if(!name)name='Pemain '+(S.players.length+1);
+    var low=name.toLowerCase();
+    for(var k=0;k<S.players.length;k++)if(S.players[k].trim().toLowerCase()===low){subMsg='Nama "'+name+'" sudah dipakai. Pakai nama lain.';return false}
+    var ni=S.players.length;
+    S.players.push(name);
+    if(!S.out)S.out=[];
+    S.out.push(i);
+    for(var ri=S.cur;ri<S.rounds.length;ri++){
+      var r=S.rounds[ri];
+      r.matches.forEach(function(m){
+        if(ri===S.cur&&m.done)return;
+        [m.a,m.b].forEach(function(t){var p=t.indexOf(i);if(p>=0)t[p]=ni});
+      });
+      var q=r.rest.indexOf(i);if(q>=0)r.rest[q]=ni;
+    }
+    subIdx=null;subName='';subMsg='';sel=null;
+    return true;
   }
   function doStart(){
     S.players=S.players.map(function(n,i){return n.trim()||'Pemain '+(i+1)});
@@ -332,9 +355,9 @@ td.pf{font-weight:700}
     var st=standings();
     var h='<div class="tw"><table><thead><tr><th>#</th><th>Pemain</th><th>Main</th><th>M</th><th>S</th><th>K</th><th>PF</th><th>PA</th><th>PD</th><th>Rata</th></tr></thead><tbody>';
     st.forEach(function(s,k){
-      h+='<tr><td>'+(k+1)+'</td><td>'+esc(s.n)+'</td><td>'+s.mp+'</td><td>'+s.w+'</td><td>'+s.d+'</td><td>'+s.l+'</td><td class="pf">'+s.pf+'</td><td>'+s.pa+'</td><td>'+(s.pd>0?'+':'')+s.pd+'</td><td>'+s.avg.toFixed(1)+'</td></tr>';
+      h+='<tr><td>'+(k+1)+'</td><td>'+esc(s.n)+(s.out?' <span class="mut">(keluar)</span>':'')+'</td><td>'+s.mp+'</td><td>'+s.w+'</td><td>'+s.d+'</td><td>'+s.l+'</td><td class="pf">'+s.pf+'</td><td>'+s.pa+'</td><td>'+(s.pd>0?'+':'')+s.pd+'</td><td>'+s.avg.toFixed(1)+'</td></tr>';
     });
-    h+='</tbody></table></div><p class="mut" style="margin:10px 2px">M menang, S seri, K kalah, PF poin didapat, PA poin kebobolan, PD selisih. Urutan: PF, PD, lalu jumlah menang.</p>';
+    h+='</tbody></table></div><p class="mut" style="margin:10px 2px">M menang, S seri, K kalah, PF poin didapat, PA poin kebobolan, PD selisih, Rata poin rata-rata per laga. Urutan: PF, PD, lalu jumlah menang. Pemain pengganti mulai dari 0, jadi bandingkan juga kolom Rata.</p>';
     return h;
   }
   function viewPodium(){
@@ -344,16 +367,16 @@ td.pf{font-weight:700}
     [[1,'r2'],[0,'r1'],[2,'r3']].forEach(function(x){
       var s=st[x[0]];
       if(!s){h+='<div></div>';return}
-      h+='<div class="s '+x[1]+'"><div class="m">'+(x[0]+1)+'</div><div class="n">'+esc(s.n)+'</div><div class="p">'+s.pf+'</div><div class="k">poin</div></div>';
+      h+='<div class="s '+x[1]+'"><div class="m">'+(x[0]+1)+'</div><div class="n">'+esc(s.n)+(s.out?' (keluar)':'')+'</div><div class="p">'+s.pf+'</div><div class="k">poin</div></div>';
     });
     h+='</div><button class="btn pri full" data-act="copy">Salin klasemen untuk WhatsApp</button><p class="mut" id="cmsg" style="margin:8px 0 0">'+esc(copiedMsg)+'</p></div>';
     return h;
   }
   function shareText(){
     var st=standings(),t='PODIUM '+fmtName().toUpperCase()+'\n';
-    st.slice(0,3).forEach(function(s,k){t+=(k+1)+'. '+s.n+' - '+s.pf+' poin\n'});
+    st.slice(0,3).forEach(function(s,k){t+=(k+1)+'. '+s.n+(s.out?' (keluar)':'')+' - '+s.pf+' poin\n'});
     t+='\nKLASEMEN\n';
-    st.forEach(function(s,k){t+=(k+1)+'. '+s.n+'  '+s.pf+' poin  ('+s.w+'M '+s.d+'S '+s.l+'K, PD '+(s.pd>0?'+':'')+s.pd+')\n'});
+    st.forEach(function(s,k){t+=(k+1)+'. '+s.n+(s.out?' (keluar)':'')+'  '+s.pf+' poin  ('+s.w+'M '+s.d+'S '+s.l+'K, PD '+(s.pd>0?'+':'')+s.pd+')\n'});
     return t;
   }
   function chips(ri,k,mi,arr){
@@ -407,7 +430,7 @@ td.pf{font-weight:700}
     h+='<div class="card"><h2>Format</h2>';
     h+='<div class="seg c2">'+radio('fmt','americano','Americano',S.fmt==='americano',lock)+radio('fmt','mexicano','Mexicano',S.fmt==='mexicano',lock)+'</div>';
     h+='<p class="mut" style="margin-top:-6px">'+(S.fmt==='americano'?'Pasangan dan lawan diacak tiap ronde supaya jarang bertemu orang yang sama.':'Ronde 1 acak. Ronde berikutnya mengikuti klasemen: peringkat 1 dan 4 melawan 2 dan 3.')+'</p>';
-    var np=S.players.length,maxC=Math.max(1,Math.floor(np/4));
+    var np=nAct(),maxC=Math.max(1,Math.floor(np/4));
     h+='<span class="lb">Jumlah lapangan</span><div class="seg c6">';
     [1,2,3,4,5,6].forEach(function(c){h+=radio('courts',c,String(c),S.courts===c,c>maxC)});
     h+='</div>';
@@ -425,12 +448,16 @@ td.pf{font-weight:700}
     h+='</div><span class="lb">Waktu per ronde (menit)</span><div class="seg c4">';
     [0,10,12,15].forEach(function(c){h+=radio('minutes',c,c?String(c):'Tanpa',S.minutes===c,false)});
     h+='</div></div>';
-    h+='<div class="card"><h2>Pemain ('+S.players.length+')</h2>';
+    h+='<div class="card"><h2>Pemain ('+nAct()+')</h2>';
     S.players.forEach(function(p,i){
-      h+='<div class="pl"><span class="no">'+(i+1)+'</span><input type="text" maxlength="16" value="'+esc(p)+'" data-act="pn" data-i="'+i+'" aria-label="Nama pemain '+(i+1)+'" autocomplete="off">'+(lock?'':'<button data-act="del" data-i="'+i+'" aria-label="Hapus pemain '+(i+1)+'">&times;</button>')+'</div>';
+      var o=isOut(i);
+      h+='<div class="pl"'+(o?' style="opacity:.55"':'')+'><span class="no">'+(i+1)+'</span><input type="text" maxlength="16" value="'+esc(p)+'" data-act="pn" data-i="'+i+'" aria-label="Nama pemain '+(i+1)+'" autocomplete="off"'+(o?' disabled':'')+'>'+(lock?(o?'<span class="chip">Keluar</span>':'<button data-act="sub" data-i="'+i+'" aria-label="Ganti pemain '+esc(p)+'" style="width:auto;padding:0 12px;font-size:14px">Ganti</button>'):'<button data-act="del" data-i="'+i+'" aria-label="Hapus pemain '+(i+1)+'">&times;</button>')+'</div>';
+      if(lock&&subIdx===i){
+        h+='<div class="card" style="margin:6px 0 10px"><p class="mut" style="margin:0 0 8px">Pengganti <b>'+esc(p)+'</b> mulai dari poin 0. Poin '+esc(p)+' sampai sekarang tetap tercatat di klasemen. Pengganti menempati jadwal yang belum dimainkan'+(S.rounds[S.cur]&&S.rounds[S.cur].matches.some(function(m){return !m.done&&(m.a.indexOf(i)>=0||m.b.indexOf(i)>=0)})?', termasuk laga ronde ini yang belum selesai':'')+'.</p><input class="txt" id="subname" type="text" maxlength="16" autocomplete="off" placeholder="Nama pengganti" value="'+esc(subName)+'" data-act="sn" aria-label="Nama pengganti">'+(subMsg?'<p class="warn" style="margin:0 0 8px">'+esc(subMsg)+'</p>':'')+'<button class="btn pri full" data-act="subgo" data-i="'+i+'">Ganti pemain</button><button class="btn full" data-act="subcancel" style="margin-top:8px">Batal</button></div>';
+      }
     });
-    if(S.players.length<24)h+='<button class="btn full" data-act="add">+ Tambah pemain'+(lock?' (main mulai ronde berikutnya)':'')+'</button>';
-    var n=S.players.length,courts=Math.min(S.courts,Math.floor(n/4));
+    if(nAct()<24&&S.players.length<40)h+='<button class="btn full" data-act="add">+ Tambah pemain'+(lock?' (main mulai ronde berikutnya)':'')+'</button>';
+    var n=nAct(),courts=Math.min(S.courts,Math.floor(n/4));
     if(n<4)h+='<p class="warn">Minimal 4 pemain.</p>';
     else if(!lock){
       if(courts<S.courts)h+='<p class="warn">Dengan '+n+' pemain, hanya '+courts+' lapangan yang terpakai.</p>';
@@ -444,7 +471,7 @@ td.pf{font-weight:700}
       h+='<div class="card"><h2>Sesi online</h2><p class="mut" style="margin:-4px 0 10px">Buat PIN host (4 sampai 8 angka). PIN dipakai untuk mengubah skor dan mengambil alih dari HP lain. Pemain lain cukup membuka link penonton.</p><input class="txt" id="pin" type="text" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="PIN host, misalnya 4821" value="'+esc(pinDraft)+'" data-act="pin" aria-label="PIN host">'+msgHtml()+'</div>';
       h+='<button class="btn pri full" data-act="start"'+(n<4?' disabled':'')+'>Mulai sesi online</button><button class="btn full" data-act="startlocal" style="margin-top:8px"'+(n<4?' disabled':'')+'>Mulai tanpa online (hanya di HP ini)</button>';
     }
-    else h+='<button class="btn full" data-act="reset">'+(resetArm?'Yakin? Semua skor dihapus. Tap lagi':'Sesi baru')+'</button><p class="mut" style="margin-top:8px">Nama pemain, jumlah lapangan, dan waktu per ronde masih bisa diubah. Pemain baru dan lapangan baru berlaku mulai ronde berikutnya. Format dan cara skor dikunci.</p>';
+    else h+='<button class="btn full" data-act="reset">'+(resetArm?'Yakin? Semua skor dihapus. Tap lagi':'Sesi baru')+'</button><p class="mut" style="margin-top:8px">Nama pemain, jumlah lapangan, dan waktu per ronde masih bisa diubah. Pemain yang pulang bisa diganti lewat tombol Ganti. Pemain baru dan lapangan baru berlaku mulai ronde berikutnya. Format dan cara skor dikunci.</p>';
     if(lock&&role==='local'){
       h+='<div class="card" style="margin-top:12px"><h2>Aktifkan online</h2><p class="mut" style="margin:-4px 0 10px">Sesi ini baru ada di HP ini. Buat PIN host untuk membagikannya ke pemain lewat link.</p><input class="txt" id="pin" type="text" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="PIN host (4 sampai 8 angka)" value="'+esc(pinDraft)+'" data-act="pin" aria-label="PIN host">'+msgHtml()+'<button class="btn pri full" data-act="goonline">Aktifkan online</button></div>';
     }
@@ -492,7 +519,7 @@ td.pf{font-weight:700}
     var cmap={ok:'live',offline:'menunggu koneksi',locked:'terkunci sebentar',rejected:'PIN ditolak',notfound:'kode tidak ditemukan',nolib:'layanan online tidak termuat',idle:'menghubungkan'};
     var c=cmap[conn]||conn;
     if(role==='viewer')return 'Penonton · kode '+code+' · '+c;
-    var base=S.started?fmtName()+' · '+S.players.length+' pemain · '+modeLabel():'Atur sesi bermain, lalu mulai.';
+    var base=S.started?fmtName()+' · '+nAct()+' pemain · '+modeLabel():'Atur sesi bermain, lalu mulai.';
     if(role==='host'){
       var st=conn==='ok'?(dirty?'menyimpan':'tersimpan'):c;
       return base+' · online '+code+' ('+st+')';
@@ -603,7 +630,7 @@ td.pf{font-weight:700}
   document.addEventListener('click',function(e){
     var b=e.target.closest('[data-act]');if(!b)return;
     var a=b.getAttribute('data-act'),mi=+b.getAttribute('data-m'),t=+b.getAttribute('data-t'),i=+b.getAttribute('data-i');
-    if(role==='viewer'&&['inc','dec','gen','tt','tr','add','del','start','startlocal','goonline','reset','shuffle','pick','hostlogin'].indexOf(a)>=0)return;
+    if(role==='viewer'&&['inc','dec','gen','tt','tr','add','del','start','startlocal','goonline','reset','shuffle','pick','hostlogin','sub','subgo','subcancel'].indexOf(a)>=0)return;
     if(a==='tab'){tab=b.getAttribute('data-v');resetArm=false;copiedMsg='';msg='';render();window.scrollTo(0,0)}
     else if(a==='prev'){follow=false;view=Math.max(0,view-1);render()}
     else if(a==='next'){follow=false;view=Math.min(S.rounds.length-1,view+1);render()}
@@ -618,6 +645,9 @@ td.pf{font-weight:700}
     else if(a==='tt')timerToggle();
     else if(a==='tr')timerReset();
     else if(a==='add'){S.players.push('Pemain '+(S.players.length+1));S.plan=null;sel=null;replanFuture();save();render()}
+    else if(a==='sub'){subIdx=(subIdx===i?null:i);subName='';subMsg='';render();var sn=$('subname');if(sn)sn.focus()}
+    else if(a==='subcancel'){subIdx=null;subName='';subMsg='';render()}
+    else if(a==='subgo'){var sv=$('subname');if(sv)subName=sv.value;if(doSub(i,subName)){save();render()}else render()}
     else if(a==='del'){S.players.splice(i,1);S.plan=null;sel=null;save();render()}
     else if(a==='start')startOnline();
     else if(a==='startlocal')startSession();
@@ -631,7 +661,7 @@ td.pf{font-weight:700}
     }
     else if(a==='reset'){
       if(!resetArm){resetArm=true;render();return}
-      var keep=S.players.slice(),c=S.courts,tg=S.target,mn=S.minutes,f=S.fmt,md=S.mode,nr=S.nRounds;
+      var keep=S.players.filter(function(x,ix){return !isOut(ix)}),c=S.courts,tg=S.target,mn=S.minutes,f=S.fmt,md=S.mode,nr=S.nRounds;
       S=fresh();S.players=keep;S.mode=md;S.nRounds=nr;S.courts=c;S.target=tg;S.minutes=mn;S.fmt=f;S.timer={left:mn*60,endAt:null,run:false};
       if(role!=='local')leaveOnline();
       resetArm=false;view=0;save();render();
@@ -663,6 +693,7 @@ td.pf{font-weight:700}
     if(el.getAttribute&&el.getAttribute('data-act')==='pin'){pinDraft=el.value;return}
     if(role==='viewer')return;
     if(el.getAttribute&&el.getAttribute('data-act')==='pn'){S.players[+el.getAttribute('data-i')]=el.value;save();var pv=$('prev');if(pv)pv.innerHTML=previewHtml()}
+    if(el.getAttribute&&el.getAttribute('data-act')==='sn')subName=el.value;
   });
 
   var qs=(location.search.match(/[?&]s=([A-Za-z0-9]+)/)||[])[1];
