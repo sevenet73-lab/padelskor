@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PadelSkor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: header sempit, konten satu kolom, navigasi tab menempel di bawah layar. */
+:root{
+  --bg:#eef2ee; --card:#ffffff; --ink:#12201a; --mute:#5d6d64; --line:#d5ddd6;
+  --a:#0b4f8a; --a-ink:#ffffff; --b:#c6e41c; --b-ink:#16200a; --win:#1f7a3a; --warn:#b4540a;
+  --disp:'Barlow Condensed','Arial Narrow',Arial,sans-serif;
+  --body:'Barlow',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1612; --card:#17231d; --ink:#eef4ef; --mute:#9bb0a3; --line:#2a3b32;
+    --a:#4a9be0; --a-ink:#071522; --win:#5fd184; --warn:#f0a35a; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1612; --card:#17231d; --ink:#eef4ef; --mute:#9bb0a3; --line:#2a3b32;
+  --a:#4a9be0; --a-ink:#071522; --win:#5fd184; --warn:#f0a35a; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{min-height:100%;max-width:600px;margin:0 auto;display:flex;flex-direction:column}
+.hd{padding:max(12px,env(safe-area-inset-top)) 16px 8px}
+.hd h1{font-family:var(--disp);font-size:28px;letter-spacing:.02em;margin:0;text-transform:uppercase;line-height:1.1}
+.hd p{margin:2px 0 0;font-size:13px;color:var(--mute)}
+main{flex:1;padding:4px 16px 96px}
+.nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.nav div{max-width:600px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+.nav button{background:none;border:0;padding:14px 4px;font-size:14px;font-weight:600;color:var(--mute);cursor:pointer;min-height:52px;border-top:3px solid transparent}
+.nav button.on{color:var(--ink);border-top-color:var(--a)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:11px 16px;font-weight:600;font-size:15px;cursor:pointer;min-height:46px}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.blue{background:var(--a);color:var(--a-ink);border-color:var(--a)}
+.btn.full{width:100%}
+.btn:disabled{opacity:.4;cursor:default}
+.mut{color:var(--mute);font-size:13px;line-height:1.45}
+h2{font-family:var(--disp);font-size:22px;text-transform:uppercase;letter-spacing:.03em;margin:0 0 10px}
+</style>
+<div id="app">
+  <div class="hd"><h1>PadelSkor Sesi</h1><p id="sub"></p></div>
+  <main id="main"></main>
+  <nav class="nav" aria-label="Menu"><div id="nav"></div></nav>
+</div>
+
+<style>
+.seg{display:grid;gap:8px;margin-bottom:14px}
+.seg.c2{grid-template-columns:1fr 1fr}.seg.c3{grid-template-columns:repeat(3,1fr)}.seg.c4{grid-template-columns:repeat(4,1fr)}.seg.c6{grid-template-columns:repeat(6,1fr)}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{display:block;text-align:center;padding:11px 6px;border:1px solid var(--line);border-radius:10px;font-weight:600;font-size:15px;cursor:pointer;min-height:46px;background:var(--bg)}
+.seg input:checked+label{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg input:focus-visible+label{outline:3px solid var(--a);outline-offset:2px}
+.lb{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:0 0 6px}
+.pl{display:flex;gap:8px;margin-bottom:8px;align-items:center}
+.pl .no{width:24px;text-align:right;color:var(--mute);font-weight:600;font-size:14px;flex:none}
+.pl input{flex:1;min-width:0;font-size:17px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);min-height:46px}
+.pl button{flex:none;width:46px;height:46px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:20px;cursor:pointer}
+.warn{color:var(--warn);font-size:13px;font-weight:600;margin:8px 0}
+</style>
+<style>
+.pager{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.pager .t{flex:1;text-align:center;font-family:var(--disp);font-size:24px;text-transform:uppercase;font-weight:700}
+.pager button{width:48px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:22px;cursor:pointer}
+.pager button:disabled{opacity:.3}
+.tm{display:flex;align-items:center;gap:10px}
+.tmv{flex:1;font-family:var(--disp);font-weight:700;font-size:54px;line-height:1;font-variant-numeric:tabular-nums}
+.tmv.end{color:var(--warn)}
+.mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.chip{border-radius:999px;padding:3px 10px;font-size:12px;border:1px solid var(--line)}
+.chip.ok{background:var(--win);border-color:var(--win);color:#fff}
+.tr{display:flex;align-items:center;gap:10px;padding:8px 0}
+.tr+.tr{border-top:1px solid var(--line)}
+.tr .bar{width:6px;align-self:stretch;border-radius:3px;flex:none}
+.tr.a .bar{background:var(--a)}.tr.b .bar{background:var(--b)}
+.tr .tn{flex:1;min-width:0;font-size:17px;font-weight:600;line-height:1.3}
+.sc{display:flex;align-items:center;gap:6px;flex:none}
+.sc button{width:46px;height:52px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:24px;cursor:pointer;touch-action:manipulation}
+.sc input{width:62px;height:52px;text-align:center;font-family:var(--disp);font-weight:700;font-size:34px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:0;-moz-appearance:textfield}
+.sc input::-webkit-outer-spin-button,.sc input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.pv{border-top:1px solid var(--line);padding:10px 0}
+.pv:first-child{border-top:0;padding-top:0}
+.pvh{font-family:var(--disp);font-weight:700;font-size:18px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
+.pvm{display:grid;grid-template-columns:28px 1fr 22px 1fr;gap:6px;align-items:center;font-size:15px;font-weight:600;padding:3px 0}
+.pvm .ct{color:var(--mute);font-size:12px}
+.pvm .vs{color:var(--mute);font-size:12px;text-align:center}
+.pvm .tm{min-width:0;border-left:4px solid var(--a);padding-left:6px;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.pp{font:inherit;font-weight:600;color:var(--ink);background:none;border:1px solid transparent;border-radius:8px;padding:6px 8px;min-height:36px;cursor:pointer;text-align:left;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp:hover{border-color:var(--line)}
+.pp.on{background:var(--b);color:var(--b-ink);border-color:var(--b)}
+.pvr{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px}
+.pvm .tm.b{border-left-color:var(--b)}
+.pvr{font-size:13px;color:var(--mute);margin-top:4px}
+.pvr .pp{font-size:13px;font-weight:600;min-height:30px;padding:4px 8px;border-color:var(--line)}
+.code{font-family:var(--disp);font-weight:700;font-size:56px;letter-spacing:.14em;text-align:center;margin:4px 0;line-height:1.1}
+.linkline{word-break:break-all;margin:0 0 10px;text-align:center}
+.txt{font:inherit;font-size:17px;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:46px;width:100%;margin-bottom:8px}
+.sub2{margin:14px 0 6px;font-weight:700}
+.rest{font-size:14px;color:var(--mute);margin:2px 2px 12px}
+.rest b{color:var(--ink)}
+</style>
+<style>
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:470px;font-variant-numeric:tabular-nums}
+th,td{padding:10px 8px;text-align:right;font-size:15px;white-space:nowrap}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);font-weight:600;border-bottom:1px solid var(--line)}
+td{border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+th:nth-child(2),td:nth-child(2){text-align:left;font-weight:600;white-space:normal}
+td:first-child{color:var(--mute);width:30px;text-align:center}
+th:first-child{text-align:center}
+td.pf{font-weight:700}
+.pod{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:8px;align-items:end;margin:6px 0 14px}
+.pod .s{border-radius:14px 14px 0 0;padding:10px 6px 12px;text-align:center;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;min-width:0}
+.pod .s .n{font-weight:700;font-size:16px;word-break:break-word;line-height:1.2}
+.pod .s .p{font-family:var(--disp);font-size:30px;font-weight:700;line-height:1}
+.pod .s .k{font-size:12px;opacity:.8}
+.pod .r1{background:var(--b);color:var(--b-ink);min-height:170px}
+.pod .r2{background:var(--a);color:var(--a-ink);min-height:130px}
+.pod .r3{background:var(--line);color:var(--ink);min-height:104px}
+.pod .m{font-family:var(--disp);font-size:30px;font-weight:700;line-height:1}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+(function(){
+  var KEY='padelskor-sesi-v1';
+  var TABS=[['ronde','Ronde'],['klasemen','Klasemen'],['podium','Podium'],['sesi','Sesi']];
+  function tabsFor(){return role==='viewer'?TABS.slice(0,3):TABS}
+  var S=load()||fresh();
+  var tab=S.started?'ronde':'sesi', view=S.started?S.cur:0;
+  var resetArm=false, copiedMsg='', ac=null, tick=null, sel=null;
+
+  function fresh(){
+    var p=[];for(var i=1;i<=8;i++)p.push('Pemain '+i);
+    return {fmt:'americano',mode:'total',courts:2,target:24,minutes:12,nRounds:6,cur:0,plan:null,players:p,rounds:[],started:false,timer:{left:12*60,endAt:null,run:false}};
+  }
+  function load(){try{var v=JSON.parse(localStorage.getItem(KEY));if(v&&v.players){if(!v.mode)v.mode='total';if(!v.nRounds)v.nRounds=6;if(typeof v.cur!=='number')v.cur=Math.max(0,(v.rounds||[]).length-1)}return v&&v.players?v:null}catch(e){return null}}
+  function save(){
+    if(role==='viewer')return;
+    try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+    if(role==='host'){dirty=true;saveCreds();schedulePush()}
+  }
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  var $=function(id){return document.getElementById(id)};
+  function fmtName(){return S.fmt==='mexicano'?'Mexicano':'Americano'}
+  function modeLabel(){return S.mode==='race'?'sampai '+S.target+' poin':S.mode==='tenis'?'sampai '+S.target+' game':'total '+S.target+' poin'}
+  function maxScore(){return S.mode==='total'?S.target:S.mode==='race'?99:(S.target===6?7:4)}
+  function isDone(m){
+    var mx=Math.max(m.sa,m.sb),mn=Math.min(m.sa,m.sb);
+    if(S.mode==='race')return mx>=S.target;
+    if(S.mode==='tenis'){
+      if(S.target===4)return mx===4;
+      return (mx===6&&mn<=4)||(mx===7&&mn>=5);
+    }
+    return true;
+  }
+
+  /* ---------- statistik & klasemen ---------- */
+  function standings(){
+    var st=S.players.map(function(n,i){return {i:i,n:n,mp:0,w:0,d:0,l:0,pf:0,pa:0}});
+    S.rounds.forEach(function(r){r.matches.forEach(function(m){
+      if(!m.done)return;
+      [[m.a,m.sa,m.sb],[m.b,m.sb,m.sa]].forEach(function(x){
+        x[0].forEach(function(i){var s=st[i];s.mp++;s.pf+=x[1];s.pa+=x[2];if(x[1]>x[2])s.w++;else if(x[1]<x[2])s.l++;else s.d++});
+      });
+    })});
+    st.forEach(function(s){s.pd=s.pf-s.pa;s.avg=s.mp?s.pf/s.mp:0});
+    return st.slice().sort(function(x,y){return y.pf-x.pf||y.pd-x.pd||y.w-x.w||x.n.localeCompare(y.n)});
+  }
+
+  /* ---------- generator ronde ---------- */
+  function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+  function genRound(hist){
+    var HR=hist||S.rounds;
+    var n=S.players.length, courts=Math.min(S.courts,Math.floor(n/4)), need=courts*4;
+    var played=S.players.map(function(){return 0});
+    var partner=[],opp=[];
+    for(var i=0;i<n;i++){partner.push(new Array(n).fill(0));opp.push(new Array(n).fill(0))}
+    HR.forEach(function(r){r.matches.forEach(function(m){
+      m.a.concat(m.b).forEach(function(p){played[p]++});
+      partner[m.a[0]][m.a[1]]++;partner[m.a[1]][m.a[0]]++;
+      partner[m.b[0]][m.b[1]]++;partner[m.b[1]][m.b[0]]++;
+      m.a.forEach(function(x){m.b.forEach(function(y){opp[x][y]++;opp[y][x]++})});
+    })});
+    var mex=S.fmt==='mexicano'&&HR.length>0;
+    var rank={};
+    if(mex)standings().forEach(function(s,k){rank[s.i]=k});
+    var idx=[];for(var i=0;i<n;i++)idx.push(i);
+    var rnd={};idx.forEach(function(i){rnd[i]=Math.random()});
+    idx.sort(function(x,y){return played[x]-played[y]||(mex?rank[x]-rank[y]:rnd[x]-rnd[y])});
+    var P=idx.slice(0,need), rest=idx.slice(need).sort(function(x,y){return x-y});
+    var matches=[];
+    if(mex){
+      P.sort(function(x,y){return rank[x]-rank[y]});
+      for(var c=0;c<courts;c++){var g=P.slice(c*4,c*4+4);matches.push({c:c+1,a:[g[0],g[3]],b:[g[1],g[2]],sa:0,sb:0,done:false})}
+    }else{
+      var best=null,bc=1e9;
+      for(var k=0;k<800;k++){
+        var q=shuffle(P.slice()),cost=0;
+        for(var c=0;c<courts;c++){
+          var a0=q[c*4],a1=q[c*4+1],b0=q[c*4+2],b1=q[c*4+3];
+          cost+=10*(partner[a0][a1]+partner[b0][b1])+3*(opp[a0][b0]+opp[a0][b1]+opp[a1][b0]+opp[a1][b1]);
+        }
+        if(cost<bc){bc=cost;best=q;if(cost===0)break}
+      }
+      for(var c=0;c<courts;c++){var g=best.slice(c*4,c*4+4);matches.push({c:c+1,a:[g[0],g[1]],b:[g[2],g[3]],sa:0,sb:0,done:false})}
+    }
+    return {matches:matches,rest:rest};
+  }
+  function resetTimer(){S.timer={left:S.minutes*60,endAt:null,run:false}}
+
+  /* ---------- aksi ---------- */
+  function makePlan(){
+    if(S.players.length<4)return null;
+    var plan=[],total=S.fmt==='mexicano'?1:S.nRounds;
+    for(var i=0;i<total;i++)plan.push(genRound(plan));
+    return plan;
+  }
+  /* Setelah sesi jalan: susun ulang ronde yang belum dimainkan (Americano) dengan pemain/lapangan terbaru. */
+  function replanFuture(){
+    if(!S.started||S.fmt!=='americano')return;
+    var keep=S.rounds.length-(S.cur+1);
+    if(keep<=0)return;
+    S.rounds.splice(S.cur+1);
+    for(var i=0;i<keep;i++)S.rounds.push(genRound());
+  }
+  function doStart(){
+    S.players=S.players.map(function(n,i){return n.trim()||'Pemain '+(i+1)});
+    if(!S.plan||!S.plan.length)S.plan=makePlan();
+    S.rounds=JSON.parse(JSON.stringify(S.plan));S.plan=null;
+    S.cur=0;S.started=true;view=0;resetTimer();
+  }
+  function startSession(){doStart();tab='ronde';save();render()}
+  function nextRound(){
+    if(S.cur+1<S.rounds.length)S.cur++;
+    else{S.rounds.push(genRound());S.cur=S.rounds.length-1}
+    view=S.cur;resetTimer();save();render();
+  }
+  function setScore(mi,team,v){
+    if(role==='viewer'||view>S.cur)return;
+    var m=S.rounds[view].matches[mi],T=S.target;
+    v=Math.max(0,Math.min(maxScore(),v));
+    if(S.mode==='total'){
+      if(team===0){m.sa=v;m.sb=T-v}else{m.sb=v;m.sa=T-v}
+      m.done=true;
+    }else{
+      if(team===0)m.sa=v;else m.sb=v;
+      m.done=isDone(m);
+    }
+    save();render();
+  }
+
+  /* ---------- timer ---------- */
+  function beep(){
+    try{
+      if(!ac)return;
+      [0,0.35,0.7].forEach(function(d){
+        var o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;o.connect(g);g.connect(ac.destination);
+        g.gain.setValueAtTime(0.25,ac.currentTime+d);g.gain.setValueAtTime(0.0001,ac.currentTime+d+0.25);
+        o.start(ac.currentTime+d);o.stop(ac.currentTime+d+0.3);
+      });
+    }catch(e){}
+    try{if(navigator.vibrate)navigator.vibrate([300,150,300,150,300])}catch(e){}
+  }
+  function remaining(){
+    var t=S.timer;
+    return t.run?Math.max(0,Math.ceil((t.endAt-Date.now())/1000)):t.left;
+  }
+  function mmss(s){var m=Math.floor(s/60),r=s%60;return (m<10?'0':'')+m+':'+(r<10?'0':'')+r}
+  function paintTimer(){
+    var el=$('tmv');if(!el)return;
+    var r=remaining();
+    if(S.timer.run&&r<=0){S.timer={left:0,endAt:null,run:false};save();beep();render();return}
+    el.textContent=mmss(r);
+    el.className='tmv'+(r===0?' end':'');
+  }
+  function timerToggle(){
+    try{if(!ac){var C=window.AudioContext||window.webkitAudioContext;if(C)ac=new C()}if(ac&&ac.resume)ac.resume()}catch(e){}
+    var t=S.timer;
+    if(t.run){t.left=remaining();t.run=false;t.endAt=null}
+    else{if(t.left<=0)t.left=S.minutes*60;t.endAt=Date.now()+t.left*1000;t.run=true}
+    save();render();
+  }
+  function timerReset(){resetTimer();save();render()}
+
+  /* ---------- tampilan ---------- */
+  function names(team){return team.map(function(i){return esc(S.players[i])}).join(' / ')}
+  function viewRonde(){
+    if(!S.started)return '<div class="card"><h2>Belum ada sesi</h2><p class="mut">Atur pemain dan format di tab Sesi, lalu tekan Mulai sesi.</p><button class="btn pri full" data-act="tab" data-v="sesi">Ke tab Sesi</button></div>';
+    var r=S.rounds[view],last=view===S.cur,future=view>S.cur,ro=future||role==='viewer',h='';
+    h+='<div class="pager"><button data-act="prev" aria-label="Ronde sebelumnya"'+(view===0?' disabled':'')+'>&#8249;</button><div class="t">Ronde '+(view+1)+(S.fmt==='mexicano'?'':' / '+S.rounds.length)+'</div><button data-act="next" aria-label="Ronde berikutnya"'+(view>=S.rounds.length-1?' disabled':'')+'>&#8250;</button></div>';
+    if(last&&S.minutes>0){
+      var run=S.timer.run;
+      h+='<div class="card tm"><div class="tmv" id="tmv">'+mmss(remaining())+'</div>'+(role==='viewer'?'':'<button class="btn '+(run?'':'blue')+'" data-act="tt">'+(run?'Jeda':(S.timer.left<S.minutes*60&&S.timer.left>0?'Lanjut':'Mulai'))+'</button><button class="btn" data-act="tr">Ulang</button>')+'</div>';
+    }
+    r.matches.forEach(function(m,mi){
+      h+='<div class="card"><div class="mh"><span>Lapangan '+m.c+'</span><span class="chip'+(m.done?' ok':'')+'">'+(future?'Belum dimainkan':m.done?'Tersimpan':(m.sa||m.sb)?'Belum selesai':'Belum diisi')+'</span></div>';
+      [[m.a,m.sa,0,'a'],[m.b,m.sb,1,'b']].forEach(function(x){
+        h+='<div class="tr '+x[3]+'"><span class="bar"></span><span class="tn">'+names(x[0])+'</span><span class="sc"><button data-act="dec" data-m="'+mi+'" data-t="'+x[2]+'" aria-label="Kurangi poin"'+(ro?' disabled':'')+'>&minus;</button><input type="number" inputmode="numeric" min="0" max="'+maxScore()+'" value="'+x[1]+'" data-act="inp"'+(ro?' disabled':'')+' data-m="'+mi+'" data-t="'+x[2]+'" aria-label="Poin '+esc(S.players[x[0][0]])+' dan '+esc(S.players[x[0][1]])+'"><button data-act="inc" data-m="'+mi+'" data-t="'+x[2]+'" aria-label="Tambah poin"'+(ro?' disabled':'')+'>+</button></span></div>';
+      });
+      h+='</div>';
+    });
+    if(r.rest.length)h+='<p class="rest">Istirahat: <b>'+r.rest.map(function(i){return esc(S.players[i])}).join(', ')+'</b></p>';
+    if(role!=='viewer')h+='<p class="mut" style="margin:0 2px 12px">'+(S.mode==='total'?'Total poin per laga: '+S.target+'. Isi skor satu tim, skor lawan terisi otomatis.':S.mode==='race'?'Laga selesai saat salah satu tim mencapai '+S.target+' poin. Isi skor kedua tim.':(S.target===6?'Satu set sampai 6 game. Skor sah: 6-0 sampai 6-4, 7-5, atau 7-6.':'Set pendek sampai 4 game. Isi game yang dimenangkan kedua tim.'))+'</p>';
+    if(last&&role!=='viewer'){
+      var all=r.matches.every(function(m){return m.done});
+      var lbl=S.cur+1<S.rounds.length?'Ke ronde berikutnya':S.fmt==='mexicano'?'Buat ronde berikutnya dari klasemen':'Tambah ronde';
+      h+='<button class="btn pri full" data-act="gen"'+(all?'':' disabled')+'>'+lbl+'</button>';
+      if(!all)h+='<p class="mut" style="text-align:center;margin-top:8px">Isi skor semua lapangan dulu.</p>';
+    }else if(!last){
+      h+='<button class="btn full" data-act="gocur">Kembali ke ronde '+(S.cur+1)+'</button>';
+    }
+    return h;
+  }
+  function viewKlasemen(){
+    var st=standings();
+    var h='<div class="tw"><table><thead><tr><th>#</th><th>Pemain</th><th>Main</th><th>M</th><th>S</th><th>K</th><th>PF</th><th>PA</th><th>PD</th><th>Rata</th></tr></thead><tbody>';
+    st.forEach(function(s,k){
+      h+='<tr><td>'+(k+1)+'</td><td>'+esc(s.n)+'</td><td>'+s.mp+'</td><td>'+s.w+'</td><td>'+s.d+'</td><td>'+s.l+'</td><td class="pf">'+s.pf+'</td><td>'+s.pa+'</td><td>'+(s.pd>0?'+':'')+s.pd+'</td><td>'+s.avg.toFixed(1)+'</td></tr>';
+    });
+    h+='</tbody></table></div><p class="mut" style="margin:10px 2px">M menang, S seri, K kalah, PF poin didapat, PA poin kebobolan, PD selisih. Urutan: PF, PD, lalu jumlah menang.</p>';
+    return h;
+  }
+  function viewPodium(){
+    var st=standings();
+    if(!S.started||st.every(function(s){return s.mp===0}))return '<div class="card"><h2>Podium</h2><p class="mut">Podium muncul setelah ada skor yang tersimpan.</p></div>';
+    var h='<div class="card"><h2>'+fmtName()+(S.rounds.every(function(r){return r.matches.every(function(m){return m.done})})?'':' (sementara)')+'</h2><div class="pod">';
+    [[1,'r2'],[0,'r1'],[2,'r3']].forEach(function(x){
+      var s=st[x[0]];
+      if(!s){h+='<div></div>';return}
+      h+='<div class="s '+x[1]+'"><div class="m">'+(x[0]+1)+'</div><div class="n">'+esc(s.n)+'</div><div class="p">'+s.pf+'</div><div class="k">poin</div></div>';
+    });
+    h+='</div><button class="btn pri full" data-act="copy">Salin klasemen untuk WhatsApp</button><p class="mut" id="cmsg" style="margin:8px 0 0">'+esc(copiedMsg)+'</p></div>';
+    return h;
+  }
+  function shareText(){
+    var st=standings(),t='PODIUM '+fmtName().toUpperCase()+'\n';
+    st.slice(0,3).forEach(function(s,k){t+=(k+1)+'. '+s.n+' - '+s.pf+' poin\n'});
+    t+='\nKLASEMEN\n';
+    st.forEach(function(s,k){t+=(k+1)+'. '+s.n+'  '+s.pf+' poin  ('+s.w+'M '+s.d+'S '+s.l+'K, PD '+(s.pd>0?'+':'')+s.pd+')\n'});
+    return t;
+  }
+  function chips(ri,k,mi,arr){
+    return arr.map(function(id,pos){
+      var on=sel&&sel.r===ri&&sel.k===k&&sel.m===mi&&sel.p===pos;
+      return '<button type="button" class="pp'+(on?' on':'')+'" data-act="pick" data-r="'+ri+'" data-k="'+k+'" data-m="'+mi+'" data-p="'+pos+'" aria-pressed="'+(on?'true':'false')+'">'+esc(S.players[id])+'</button>';
+    }).join('');
+  }
+  function slotGet(s){var r=S.plan[s.r];return s.k==='r'?r.rest[s.p]:r.matches[s.m][s.k][s.p]}
+  function slotSet(s,v){var r=S.plan[s.r];if(s.k==='r')r.rest[s.p]=v;else r.matches[s.m][s.k][s.p]=v}
+  function pick(s){
+    if(!S.plan)return;
+    if(!sel||sel.r!==s.r){sel=s}
+    else if(sel.k===s.k&&sel.m===s.m&&sel.p===s.p){sel=null}
+    else{
+      var a=slotGet(sel),b=slotGet(s);
+      slotSet(sel,b);slotSet(s,a);sel=null;save();
+    }
+    var pv=$('prev');if(pv)pv.innerHTML=previewHtml();
+  }
+  function previewHtml(){
+    var p=S.plan;
+    if(!p)return '<p class="mut">Tambah minimal 4 pemain untuk melihat susunan main.</p>';
+    var h='';
+    p.forEach(function(r,ri){
+      h+='<div class="pv"><div class="pvh">Ronde '+(ri+1)+'</div>';
+      r.matches.forEach(function(m,mi){
+        h+='<div class="pvm"><span class="ct">L'+m.c+'</span><span class="tm a">'+chips(ri,'a',mi,m.a)+'</span><span class="vs">vs</span><span class="tm b">'+chips(ri,'b',mi,m.b)+'</span></div>';
+      });
+      if(r.rest.length)h+='<div class="pvr"><span>Istirahat:</span> '+chips(ri,'r',0,r.rest)+'</div>';
+      h+='</div>';
+    });
+    if(S.fmt==='mexicano'){
+      h+='<p class="mut">Ronde 2 dan seterusnya: peringkat 1 dan 4 melawan 2 dan 3, lalu 5 dan 8 melawan 6 dan 7, dan seterusnya sesuai klasemen.</p>';
+    }else{
+      var seen={},rep2=0;
+      p.forEach(function(r){r.matches.forEach(function(m){[m.a,m.b].forEach(function(t){var k=Math.min(t[0],t[1])+'-'+Math.max(t[0],t[1]);if(seen[k])rep2++;seen[k]=1})})});
+      h+='<p class="mut">'+(rep2===0?'Tidak ada pasangan yang sama dua kali.':'Pasangan yang berulang: '+rep2+'. Tekan Acak ulang untuk mencoba susunan lain.')+'</p>';
+    }
+    return h;
+  }
+  function viewSesi(){
+    if(!S.started){var mc=Math.max(1,Math.floor(S.players.length/4));if(S.courts>mc){S.courts=mc;S.plan=null}}
+    if(!S.started&&!S.plan)S.plan=makePlan();
+    var h='';
+    if(role==='host'){
+      var link=location.origin+location.pathname+'?s='+code;
+      h+='<div class="card"><h2>Bagikan ke pemain</h2><p class="mut" style="margin:-4px 0 6px">Pemain dan penonton membuka link ini untuk melihat skor langsung. Tanpa login, dan tidak bisa mengubah skor.</p><div class="code">'+esc(code)+'</div><p class="mut linkline">'+esc(link)+'</p><button class="btn pri full" data-act="copylink">Salin link penonton</button><p class="mut" id="lmsg" style="margin:8px 0 0">'+esc(linkMsg)+'</p><p class="mut" style="margin:8px 0 0">PIN host dipakai untuk mengambil alih dari HP lain. Jangan dibagikan.</p></div>';
+    }
+    var lock=S.started;
+    h+='<div class="card"><h2>Format</h2>';
+    h+='<div class="seg c2">'+radio('fmt','americano','Americano',S.fmt==='americano',lock)+radio('fmt','mexicano','Mexicano',S.fmt==='mexicano',lock)+'</div>';
+    h+='<p class="mut" style="margin-top:-6px">'+(S.fmt==='americano'?'Pasangan dan lawan diacak tiap ronde supaya jarang bertemu orang yang sama.':'Ronde 1 acak. Ronde berikutnya mengikuti klasemen: peringkat 1 dan 4 melawan 2 dan 3.')+'</p>';
+    var np=S.players.length,maxC=Math.max(1,Math.floor(np/4));
+    h+='<span class="lb">Jumlah lapangan</span><div class="seg c6">';
+    [1,2,3,4,5,6].forEach(function(c){h+=radio('courts',c,String(c),S.courts===c,c>maxC)});
+    h+='</div>';
+    if(!lock)h+='<p class="mut" style="margin:-6px 0 14px">'+(maxC>=6?'Maksimal 6 lapangan.':'Dengan '+np+' pemain, maksimal '+maxC+' lapangan. Tiap lapangan butuh 4 pemain, jadi '+(maxC+1)+' lapangan butuh '+((maxC+1)*4)+' pemain.')+'</p>';
+    if(S.fmt==='americano'){
+      h+='<span class="lb">Jumlah ronde</span><div class="seg c4">';
+      [4,6,8,10].forEach(function(c){h+=radio('nRounds',c,String(c),S.nRounds===c,lock)});
+      h+='</div>';
+    }
+    h+='<span class="lb">Cara skor per laga</span><div class="seg c3">'+radio('mode','total','Total poin',S.mode==='total',lock)+radio('mode','race','Sampai N poin',S.mode==='race',lock)+radio('mode','tenis','Gaya tenis',S.mode==='tenis',lock)+'</div>';
+    h+='<p class="mut" style="margin-top:-6px">'+(S.mode==='total'?'Poin kedua tim dijumlah sampai total tercapai. Skor lawan terisi otomatis. Bisa seri.':S.mode==='race'?'Tim yang lebih dulu mencapai angka target menang. Skor kedua tim diisi sendiri.':'Hitungan game seperti tenis. Poin klasemen diambil dari jumlah game yang dimenangkan.')+'</p>';
+    var tg=S.mode==='total'?[16,21,24,32]:S.mode==='race'?[15,21,25]:[4,6];
+    h+='<span class="lb">'+(S.mode==='tenis'?'Sampai berapa game':S.mode==='race'?'Target poin':'Total poin per laga')+'</span><div class="seg c'+tg.length+'">';
+    tg.forEach(function(c){h+=radio('target',c,String(c),S.target===c,lock)});
+    h+='</div><span class="lb">Waktu per ronde (menit)</span><div class="seg c4">';
+    [0,10,12,15].forEach(function(c){h+=radio('minutes',c,c?String(c):'Tanpa',S.minutes===c,false)});
+    h+='</div></div>';
+    h+='<div class="card"><h2>Pemain ('+S.players.length+')</h2>';
+    S.players.forEach(function(p,i){
+      h+='<div class="pl"><span class="no">'+(i+1)+'</span><input type="text" maxlength="16" value="'+esc(p)+'" data-act="pn" data-i="'+i+'" aria-label="Nama pemain '+(i+1)+'" autocomplete="off">'+(lock?'':'<button data-act="del" data-i="'+i+'" aria-label="Hapus pemain '+(i+1)+'">&times;</button>')+'</div>';
+    });
+    if(S.players.length<24)h+='<button class="btn full" data-act="add">+ Tambah pemain'+(lock?' (main mulai ronde berikutnya)':'')+'</button>';
+    var n=S.players.length,courts=Math.min(S.courts,Math.floor(n/4));
+    if(n<4)h+='<p class="warn">Minimal 4 pemain.</p>';
+    else if(!lock){
+      if(courts<S.courts)h+='<p class="warn">Dengan '+n+' pemain, hanya '+courts+' lapangan yang terpakai.</p>';
+      if(n%4)h+='<p class="mut" style="margin-top:8px">'+(n-courts*4)+' pemain istirahat tiap ronde, bergiliran.</p>';
+    }
+    h+='</div>';
+    if(!lock){
+      h+='<div class="card"><h2>Susunan main</h2><p class="mut" style="margin:-4px 0 10px">'+(S.fmt==='americano'?'Seluruh ronde sudah diatur, pasangan dan lawan berganti tiap ronde.':'Ronde 1 diacak. Ronde berikutnya dibuat dari klasemen setelah skor terisi.')+'</p><p class="mut" style="margin:-4px 0 10px">Mau tukar pemain? Tap satu nama, lalu tap nama lain di ronde yang sama.</p><div id="prev">'+previewHtml()+'</div><button class="btn full" data-act="shuffle"'+(n<4?' disabled':'')+' style="margin-top:6px">Acak ulang susunan</button></div>';
+    }
+    if(!lock){
+      h+='<div class="card"><h2>Sesi online</h2><p class="mut" style="margin:-4px 0 10px">Buat PIN host (4 sampai 8 angka). PIN dipakai untuk mengubah skor dan mengambil alih dari HP lain. Pemain lain cukup membuka link penonton.</p><input class="txt" id="pin" type="text" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="PIN host, misalnya 4821" value="'+esc(pinDraft)+'" data-act="pin" aria-label="PIN host">'+msgHtml()+'</div>';
+      h+='<button class="btn pri full" data-act="start"'+(n<4?' disabled':'')+'>Mulai sesi online</button><button class="btn full" data-act="startlocal" style="margin-top:8px"'+(n<4?' disabled':'')+'>Mulai tanpa online (hanya di HP ini)</button>';
+    }
+    else h+='<button class="btn full" data-act="reset">'+(resetArm?'Yakin? Semua skor dihapus. Tap lagi':'Sesi baru')+'</button><p class="mut" style="margin-top:8px">Nama pemain, jumlah lapangan, dan waktu per ronde masih bisa diubah. Pemain baru dan lapangan baru berlaku mulai ronde berikutnya. Format dan cara skor dikunci.</p>';
+    if(lock&&role==='local'){
+      h+='<div class="card" style="margin-top:12px"><h2>Aktifkan online</h2><p class="mut" style="margin:-4px 0 10px">Sesi ini baru ada di HP ini. Buat PIN host untuk membagikannya ke pemain lewat link.</p><input class="txt" id="pin" type="text" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="PIN host (4 sampai 8 angka)" value="'+esc(pinDraft)+'" data-act="pin" aria-label="PIN host">'+msgHtml()+'<button class="btn pri full" data-act="goonline">Aktifkan online</button></div>';
+    }
+    if(!lock){
+      h+='<div class="card" style="margin-top:12px"><h2>Gabung sesi lain</h2><div class="sub2" style="margin-top:0">Lihat sebagai penonton</div><input class="txt" id="jcode" type="text" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="Kode sesi, misalnya K7M2QX9A" aria-label="Kode sesi"><button class="btn full" data-act="joinv">Lihat skor</button><div class="sub2">Masuk sebagai host</div><input class="txt" id="hcode" type="text" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="Kode sesi" aria-label="Kode sesi host"><input class="txt" id="hpin" type="text" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="PIN host" aria-label="PIN host"><button class="btn full" data-act="hostlogin">Masuk sebagai host</button></div>';
+    }
+    if(role==='local')h+='<p class="mut" style="margin-top:14px">Sebelum sesi dibuat online, data hanya tersimpan di browser HP ini.</p>';
+    return h;
+  }
+  function radio(name,val,label,on,dis){
+    var id=name+'-'+val;
+    return '<span><input type="radio" name="'+name+'" id="'+id+'" value="'+val+'" data-act="opt"'+(on?' checked':'')+(dis?' disabled':'')+'><label for="'+id+'"'+(dis?' style="opacity:.5"':'')+'>'+esc(label)+'</label></span>';
+  }
+  function render(){
+    var m=$('main');
+    if(role==='viewer'&&tab==='sesi')tab='ronde';
+    if(role==='viewer'&&!S.started){
+      m.innerHTML='<div class="card"><h2>'+(conn==='notfound'?'Kode tidak ditemukan':'Menghubungkan')+'</h2><p class="mut">'+(conn==='notfound'?'Periksa kode sesi dari host, lalu buka link lagi.':'Mengambil skor terbaru dari sesi '+esc(code)+'.')+'</p></div>';
+    }else m.innerHTML=tab==='ronde'?viewRonde():tab==='klasemen'?viewKlasemen():tab==='podium'?viewPodium():viewSesi();
+    $('nav').style.gridTemplateColumns='repeat('+tabsFor().length+',1fr)';
+    $('nav').innerHTML=tabsFor().map(function(t){return '<button data-act="tab" data-v="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'"'+(tab===t[0]?' aria-current="page"':'')+'>'+t[1]+'</button>'}).join('');
+    paint();
+    clearInterval(tick);
+    if(tab==='ronde'&&S.started&&S.timer.run){tick=setInterval(paintTimer,250);paintTimer()}
+  }
+
+
+  /* ---------- online (Supabase) ---------- */
+  var SB_URL='https://xtesjuzgjyxjcskwkjjf.supabase.co';
+  var SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh0ZXNqdXpnanl4amNza3drampmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzODczMTcsImV4cCI6MjExMTk2MzMxN30.QjOLu9E8_Kg-J6f40jq-BCheqrAWheqkDP0lovruwqI';
+  var CREDKEY='padelskor-online-v1';
+  var role='local', code='', pin='', conn='idle', dirty=false, pushing=false, follow=true;
+  var sb=null, ch=null, chReady=false, poll=null, pushTimer=null, lastRemote='', msg='', pinDraft='', linkMsg='';
+  function lsGetK(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+  function saveCreds(){try{localStorage.setItem(CREDKEY,JSON.stringify({code:code,pin:pin}))}catch(e){}}
+  function clearCreds(){try{localStorage.removeItem(CREDKEY)}catch(e){}}
+  function msgHtml(){return msg?'<p class="warn" id="msg" style="margin:0 0 8px">'+esc(msg)+'</p>':''}
+  function ensureSb(){
+    if(sb)return true;
+    if(!window.supabase||!window.supabase.createClient)return false;
+    sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+    return true;
+  }
+  function subText(){
+    var cmap={ok:'live',offline:'menunggu koneksi',locked:'terkunci sebentar',rejected:'PIN ditolak',notfound:'kode tidak ditemukan',nolib:'layanan online tidak termuat',idle:'menghubungkan'};
+    var c=cmap[conn]||conn;
+    if(role==='viewer')return 'Penonton · kode '+code+' · '+c;
+    var base=S.started?fmtName()+' · '+S.players.length+' pemain · '+modeLabel():'Atur sesi bermain, lalu mulai.';
+    if(role==='host'){
+      var st=conn==='ok'?(dirty?'menyimpan':'tersimpan'):c;
+      return base+' · online '+code+' ('+st+')';
+    }
+    return base;
+  }
+  function paint(){var el=$('sub');if(el)el.textContent=subText()}
+  function disconnect(){
+    clearInterval(poll);clearTimeout(pushTimer);
+    if(ch&&sb){try{sb.removeChannel(ch)}catch(e){}}
+    ch=null;chReady=false;
+  }
+  function connect(){
+    if(!ensureSb()){conn='nolib';paint();return}
+    disconnect();
+    ch=sb.channel('padel-'+code,{config:{broadcast:{self:false}}});
+    if(role==='viewer')ch.on('broadcast',{event:'ping'},function(){loadRemote()});
+    ch.subscribe(function(st){if(st==='SUBSCRIBED')chReady=true});
+    if(role==='viewer'){loadRemote();poll=setInterval(loadRemote,10000)}
+    else if(dirty)push();
+  }
+  function schedulePush(){clearTimeout(pushTimer);pushTimer=setTimeout(push,400)}
+  function retryPush(ms){clearTimeout(pushTimer);pushTimer=setTimeout(push,ms)}
+  function push(){
+    if(role!=='host'||!dirty||pushing)return;
+    if(!ensureSb()){conn='nolib';paint();return}
+    pushing=true;
+    var snap=JSON.stringify(S);
+    Promise.resolve(sb.rpc('save_session',{p_code:code,p_pin:pin,p_state:JSON.parse(snap)})).then(function(res){
+      pushing=false;
+      var d=res&&res.data;
+      if(!res||res.error||!d){conn='offline';paint();retryPush(5000);return}
+      if(!d.ok){conn=d.error==='locked'?'locked':'rejected';paint();retryPush(15000);return}
+      conn='ok';dirty=JSON.stringify(S)!==snap;paint();
+      try{if(ch&&chReady)ch.send({type:'broadcast',event:'ping',payload:{v:d.version}})}catch(e){}
+      if(dirty)schedulePush();
+    }).catch(function(){pushing=false;conn='offline';paint();retryPush(5000)});
+  }
+  function loadRemote(){
+    if(role!=='viewer'||!ensureSb())return;
+    Promise.resolve(sb.rpc('get_session',{p_code:code})).then(function(res){
+      if(!res||res.error){conn='offline';paint();return}
+      if(!res.data){conn='notfound';render();return}
+      conn='ok';
+      var raw=JSON.stringify(res.data.state);
+      if(raw!==lastRemote||!S.started){
+        lastRemote=raw;S=res.data.state;
+        var last=Math.max(0,S.rounds.length-1);
+        view=follow?Math.min(S.cur||0,last):Math.min(view,last);
+        render();
+      }else paint();
+    }).catch(function(){conn='offline';paint()});
+  }
+  function createOnline(p,cb){
+    if(!ensureSb()){cb('Layanan online tidak termuat. Periksa internet lalu muat ulang halaman.');return}
+    var st=JSON.parse(JSON.stringify(S));st.plan=null;
+    Promise.resolve(sb.rpc('create_session',{p_pin:p,p_state:st})).then(function(res){
+      if(!res||res.error||!res.data){cb('Gagal membuat sesi online. Coba lagi.');return}
+      role='host';code=res.data;pin=p;dirty=false;conn='ok';
+      saveCreds();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+      connect();cb(null);
+    }).catch(function(){cb('Tidak ada koneksi. Coba lagi.')});
+  }
+  function pinOk(){
+    var p=pinDraft.trim();
+    if(!/^\d{4,8}$/.test(p)){msg='PIN harus 4 sampai 8 angka.';render();return null}
+    return p;
+  }
+  function startOnline(){
+    var p=pinOk();if(!p)return;
+    var backup=JSON.stringify(S);
+    doStart();
+    msg='Membuat sesi online…';render();
+    createOnline(p,function(err){
+      if(err){S=JSON.parse(backup);msg=err;render();return}
+      msg='';tab='ronde';view=0;render();
+    });
+  }
+  function goOnline(){
+    var p=pinOk();if(!p)return;
+    msg='Membuat sesi online…';render();
+    createOnline(p,function(err){msg=err||'';render()});
+  }
+  function hostLogin(c,p){
+    c=(c||'').trim().toUpperCase();p=(p||'').trim();
+    if(!c||!p){msg='Isi kode dan PIN.';render();return}
+    if(!ensureSb()){msg='Layanan online tidak termuat. Muat ulang halaman.';render();return}
+    msg='Memeriksa…';render();
+    Promise.resolve(sb.rpc('verify_pin',{p_code:c,p_pin:p})).then(function(res){
+      if(!res||res.error){msg='Tidak ada koneksi. Coba lagi.';render();return}
+      var r=res.data;
+      if(r==='none'){msg='Kode tidak ditemukan.';render();return}
+      if(r==='locked'){msg='Terlalu banyak percobaan. Tunggu 1 menit.';render();return}
+      if(r!=='ok'){msg='PIN salah.';render();return}
+      return Promise.resolve(sb.rpc('get_session',{p_code:c})).then(function(g){
+        if(!g||g.error||!g.data){msg='Gagal mengambil sesi.';render();return}
+        S=g.data.state;role='host';code=c;pin=p;dirty=false;conn='ok';
+        saveCreds();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+        msg='';connect();tab='ronde';view=S.cur||0;render();
+      });
+    }).catch(function(){msg='Tidak ada koneksi. Coba lagi.';render()});
+  }
+  function leaveOnline(){
+    disconnect();role='local';code='';pin='';conn='idle';dirty=false;clearCreds();
+  }
+
+  /* ---------- event ---------- */
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('[data-act]');if(!b)return;
+    var a=b.getAttribute('data-act'),mi=+b.getAttribute('data-m'),t=+b.getAttribute('data-t'),i=+b.getAttribute('data-i');
+    if(role==='viewer'&&['inc','dec','gen','tt','tr','add','del','start','startlocal','goonline','reset','shuffle','pick','hostlogin'].indexOf(a)>=0)return;
+    if(a==='tab'){tab=b.getAttribute('data-v');resetArm=false;copiedMsg='';msg='';render();window.scrollTo(0,0)}
+    else if(a==='prev'){follow=false;view=Math.max(0,view-1);render()}
+    else if(a==='next'){follow=false;view=Math.min(S.rounds.length-1,view+1);render()}
+    else if(a==='inc'||a==='dec'){
+      var m=S.rounds[view].matches[mi],cur=S.mode==='total'?(m.done?(t===0?m.sa:m.sb):0):(t===0?m.sa:m.sb);
+      setScore(mi,t,cur+(a==='inc'?1:-1));
+    }
+    else if(a==='gen')nextRound();
+    else if(a==='gocur'){follow=true;view=S.cur;render()}
+    else if(a==='shuffle'){sel=null;S.plan=makePlan();save();render()}
+    else if(a==='pick'){pick({r:+b.getAttribute('data-r'),k:b.getAttribute('data-k'),m:+b.getAttribute('data-m'),p:+b.getAttribute('data-p')})}
+    else if(a==='tt')timerToggle();
+    else if(a==='tr')timerReset();
+    else if(a==='add'){S.players.push('Pemain '+(S.players.length+1));S.plan=null;sel=null;replanFuture();save();render()}
+    else if(a==='del'){S.players.splice(i,1);S.plan=null;sel=null;save();render()}
+    else if(a==='start')startOnline();
+    else if(a==='startlocal')startSession();
+    else if(a==='goonline')goOnline();
+    else if(a==='joinv'){var jc=($('jcode').value||'').trim().toUpperCase();if(!jc){msg='Isi kode sesi.';render();return}location.href=location.pathname+'?s='+encodeURIComponent(jc)}
+    else if(a==='hostlogin')hostLogin($('hcode').value,$('hpin').value);
+    else if(a==='copylink'){
+      var lk=location.origin+location.pathname+'?s='+code;
+      try{navigator.clipboard.writeText(lk).then(function(){linkMsg='Link tersalin. Kirim ke grup WhatsApp.';var l=$('lmsg');if(l)l.textContent=linkMsg},function(){linkMsg='Salin manual: '+lk;render()})}
+      catch(err){linkMsg='Salin manual: '+lk;render()}
+    }
+    else if(a==='reset'){
+      if(!resetArm){resetArm=true;render();return}
+      var keep=S.players.slice(),c=S.courts,tg=S.target,mn=S.minutes,f=S.fmt,md=S.mode,nr=S.nRounds;
+      S=fresh();S.players=keep;S.mode=md;S.nRounds=nr;S.courts=c;S.target=tg;S.minutes=mn;S.fmt=f;S.timer={left:mn*60,endAt:null,run:false};
+      if(role!=='local')leaveOnline();
+      resetArm=false;view=0;save();render();
+    }
+    else if(a==='copy'){
+      var txt=shareText();
+      try{navigator.clipboard.writeText(txt).then(function(){copiedMsg='Tersalin. Tempel di WhatsApp.';var c=$('cmsg');if(c)c.textContent=copiedMsg},function(){copiedMsg='Salin manual:\n'+txt;render()})}
+      catch(err){copiedMsg='Salin manual:\n'+txt;render()}
+    }
+  });
+  document.addEventListener('change',function(e){
+    var el=e.target,a=el.getAttribute&&el.getAttribute('data-act');
+    if(role==='viewer')return;
+    if(a==='inp'){
+      var v=parseInt(el.value,10);if(isNaN(v))v=0;
+      setScore(+el.getAttribute('data-m'),+el.getAttribute('data-t'),v);
+    }else if(a==='opt'){
+      var k=el.name,v2=(k==='fmt'||k==='mode')?el.value:parseInt(el.value,10);
+      S[k]=v2;
+      if(k==='mode')S.target=v2==='total'?24:v2==='race'?21:6;
+      if(k==='minutes'){resetTimer()}
+      if(k==='fmt'||k==='courts'||k==='nRounds'){S.plan=null;sel=null}
+      if(k==='courts')replanFuture();
+      save();render();
+    }
+  });
+  document.addEventListener('input',function(e){
+    var el=e.target;
+    if(el.getAttribute&&el.getAttribute('data-act')==='pin'){pinDraft=el.value;return}
+    if(role==='viewer')return;
+    if(el.getAttribute&&el.getAttribute('data-act')==='pn'){S.players[+el.getAttribute('data-i')]=el.value;save();var pv=$('prev');if(pv)pv.innerHTML=previewHtml()}
+  });
+
+  var qs=(location.search.match(/[?&]s=([A-Za-z0-9]+)/)||[])[1];
+  if(qs){
+    role='viewer';code=qs.toUpperCase();S=fresh();tab='ronde';view=0;connect();
+  }else{
+    var cr=lsGetK(CREDKEY);
+    if(cr&&cr.code&&cr.pin&&S.started){role='host';code=cr.code;pin=cr.pin;dirty=true;connect()}
+  }
+  window.addEventListener('online',function(){if(role==='host'&&dirty)push();else if(role==='viewer')loadRemote()});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden&&role==='viewer')loadRemote()});
+  render();
+})();
+</script>
+</body>
+</html>
